@@ -2,7 +2,11 @@
 
 App Android personale che riconosce con la fotocamera monete in **euro**, **lire** (Repubblica, 1946-2001) e **franchi svizzeri**, e tiene l'album della collezione.
 
-**Stato:** il codice è completo ma l'APK non è ancora stato compilato, e il riconoscimento non è ancora stato misurato su monete vere.
+**Installazione:** scarica `Monete.apk` dalla sezione [Releases](../../releases/latest). Android chiede di consentire l'installazione da questa fonte.
+
+Il riconoscimento non è ancora stato misurato su monete vere.
+
+La chiave che firma l'app (`app/monete.keystore`) è pubblica: installa solo gli APK di questa repository.
 
 ## Che cosa fa
 

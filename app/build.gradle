@@ -12,8 +12,10 @@ android {
         ndk { abiFilters "arm64-v8a", "armeabi-v7a" }
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
-    buildTypes { release { minifyEnabled false } }
-    lint { abortOnError false }
+    // Chiave tenuta qui di proposito: con la stessa firma gli aggiornamenti si installano sopra senza cancellare l'album
+    signingConfigs { monete { storeFile file("monete.keystore"); storePassword "monete-app"; keyAlias "monete"; keyPassword "monete-app" } }
+    buildTypes { release { minifyEnabled false; signingConfig signingConfigs.monete } }
+    lint { abortOnError false; checkReleaseBuilds false }
 }
 
 dependencies {
