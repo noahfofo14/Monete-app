@@ -46,6 +46,15 @@ public final class Img {
         return resize(Math.max(1, w * m / s), Math.max(1, h * m / s));
     }
 
+    /** Aggiunge un margine del colore degli angoli: serve quando la moneta tocca i bordi dell'immagine. */
+    public Img pad(int m) {
+        Img o = new Img(w + 2 * m, h + 2 * m);
+        float c = (p[0] + p[w - 1] + p[(h - 1) * w] + p[h * w - 1]) / 4;
+        java.util.Arrays.fill(o.p, c);
+        for (int y = 0; y < h; y++) System.arraycopy(p, y * w, o.p, (y + m) * o.w + m, w);
+        return o;
+    }
+
     /** Sfocatura quasi gaussiana: tre medie mobili. */
     public Img blur(float sigma) {
         int r = Math.max(1, Math.round(sigma));

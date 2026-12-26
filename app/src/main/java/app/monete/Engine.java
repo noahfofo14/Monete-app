@@ -77,11 +77,14 @@ final class Engine {
         Circle prior = guide ? new Circle(s.img.w / 2f, s.img.h / 2f, s.img.w / 2f / CameraActivity.MARGIN, 0) : null;
         s.c = CoinFinder.find(s.img, prior);
         if (s.c.score < .22f) warn.add("Non vedo bene il bordo del " + name + ": usa uno sfondo scuro e uniforme.");
-        if (Checks.sharpness(s.img, s.c) < .09f) warn.add("Il " + name + " sembra sfocato.");
+        if (Checks.sharpness(s.img, s.c) < Checks.BLUR) warn.add("Il " + name + " sembra sfocato.");
         if (Checks.glare(s.img, s.c) > .06f) warn.add("C'è un riflesso sul " + name + ".");
         float[] d = Desc.of(s.img, s.c), p = new float[rs.size()], v = new float[rs.size()];
         s.deg = new float[rs.size()];
-        for (int i = 0; i < p.length; i++) { Desc.Match m = Desc.match(d, rs.get(i).desc); p[i] = m.score; s.deg[i] = m.deg; }
+        List<float[]> all = new ArrayList<>();
+        for (Refs.Ref r : rs) all.add(r.desc);
+        Desc.Match[] ms = Desc.matchAll(d, all);
+        for (int i = 0; i < p.length; i++) { p[i] = ms[i].score; s.deg[i] = ms[i].deg; }
         s.z = Fusion.z(p);
         if (ready()) {
             Arrays.fill(v, -1);

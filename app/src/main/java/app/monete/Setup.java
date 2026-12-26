@@ -15,7 +15,8 @@ final class Setup {
     interface Progress { void at(JSONObject s); }
     private static final String ECB = "https://www.ecb.europa.eu/euro/coins/", WIKI = "https://commons.wikimedia.org/w/api.php?format=json&formatversion=2&action=query&",
         MINT = "https://prod-swissmintch-hcms-sdweb.imgix.net/dam/en/sd-web/";
-    private static final String[] MODEL = {"https://huggingface.co/onnx-community/dinov2-small/resolve/main/onnx/model_int8.onnx", "https://huggingface.co/Xenova/dinov2-small/resolve/main/onnx/model_quantized.onnx"};
+    // la variante "quantized" usa pesi senza segno, gli unici che il motore accetta di sicuro su tutti i telefoni
+    private static final String[] MODEL = {"https://huggingface.co/Xenova/dinov2-small/resolve/main/onnx/model_quantized.onnx", "https://huggingface.co/onnx-community/dinov2-small/resolve/main/onnx/model_quantized.onnx"};
     private static final String[][] CHF = {
         {"-YAWW6PnOV1R/5-rappen-425x120px.jpg", "chf-5r-2,chf-5r-3"}, {"MNrG50YvlEqx/10-rappen-425x133px.jpg", "chf-10r-2"}, {"ajyuxXZFiIPx/20-rappen-425x146px.jpg", "chf-20r-2,chf-20r-3"},
         {"AJKJXBRa5txQ/50-rappen-425x126px.jpg", "chf-50r-2,chf-50r-3,chf-50r-4"}, {"m75OXjGbYcNK/1-franken-425x159px.jpg", "chf-1f-2,chf-1f-3,chf-1f-4"},
@@ -52,14 +53,14 @@ final class Setup {
                     if (k >= 300 && k < 400 && c.getHeaderField("Location") != null) { u = new URL(u, c.getHeaderField("Location")); if (!u.getProtocol().equals("https")) throw new IOException("Collegamento non sicuro"); c.disconnect(); continue; }
                     if (k == 404 || k == 403 || k == 410) throw new FileNotFoundException("" + k);
                     if (k != 200) throw new IOException("Risposta " + k);
-                    try (InputStream in = c.getInputStream()) { return Store.all(in); }
+                    try (InputStream in = c.getInputStream()) { byte[] r = Store.all(in); net = 0; return r; }
                 }
                 throw new IOException("Troppi rinvii");
             } catch (FileNotFoundException e) { throw e; }
             catch (IOException e) { last = e; try { Thread.sleep(1500L * (i + 1)); } catch (InterruptedException x) { throw new IOException(x); } }
             finally { if (c != null) c.disconnect(); }
         }
-        if (++net >= 6) throw new NoNet();
+        if (++net >= 3) throw new NoNet();
         throw last;
     }
     static final class NoNet extends IOException { NoNet() { super("La connessione non risponde. Controlla il Wi-Fi e premi Riprendi."); } }
@@ -74,7 +75,7 @@ final class Setup {
         for (Job j : jobs) {
             say("Immagini delle monete", n++, jobs.size());
             if (refs.has(j.key) || refs.has(j.key + "-O")) continue;
-            try { net = 0; image(j); } catch (NoNet e) { refs.save(); throw e; } catch (Exception e) { bad++; }
+            try { image(j); } catch (NoNet e) { refs.save(); throw e; } catch (Exception e) { bad++; }
             if (n % 25 == 0) refs.save();
             Thread.sleep(60);
         }
@@ -180,7 +181,7 @@ final class Setup {
         for (int i = 0; i < titles.size(); i += 40) {
             say("Licenze delle immagini", i, titles.size());
             String q = URLEncoder.encode(String.join("|", titles.subList(i, Math.min(titles.size(), i + 40))), "UTF-8");
-            JSONArray p = new JSONObject(page(WIKI + "prop=imageinfo&iiprop=url%7Cextmetadata&iiurlwidth=900&iiextmetadatafilter=Artist%7CLicenseShortName&titles=" + q)).getJSONObject("query").getJSONArray("pages");
+            JSONArray p = new JSONObject(page(WIKI + "prop=imageinfo&iiprop=url%7Cextmetadata&iiurlwidth=960&iiextmetadatafilter=Artist%7CLicenseShortName&titles=" + q)).getJSONObject("query").getJSONArray("pages");
             for (int k = 0; k < p.length(); k++) {
                 JSONObject o = p.getJSONObject(k);
                 String title = o.getString("title"), t = chosen.get(title);
@@ -227,7 +228,10 @@ final class Setup {
         else throw new IOException("Formato inatteso");
     }
     private void add(Job j, Bitmap b, String key, char side) throws Exception {
-        Circle c = CoinFinder.find(Bmp.gray(b), null);
+        // margine del 6%: molte immagini ufficiali sono ritagliate a filo
+        Img g = Bmp.gray(b);
+        int m = Math.max(b.getWidth(), b.getHeight()) * 6 / 100;
+        Circle q = CoinFinder.find(g.pad(m), null), c = new Circle(q.x - m, q.y - m, q.r, q.score);
         if (c.score < .25f) throw new IOException("Moneta non trovata");
         Refs.Ref r = eng.make(b, c, key, side);
         r.types.addAll(j.types); r.credit = j.credit; r.common = j.common; r.old = j.old;

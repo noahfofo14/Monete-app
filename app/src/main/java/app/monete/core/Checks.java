@@ -2,7 +2,8 @@ package app.monete.core;
 
 /** Controlli sulla foto e sull'orientamento dei due lati. */
 public final class Checks {
-    /** Nitidezza del disegno dentro la moneta: sotto 0,09 circa la foto e' mossa o sfocata. */
+    /** Nitidezza del disegno dentro la moneta: sotto BLUR la foto e' mossa o sfocata. */
+    public static final float BLUR = .02f;
     public static float sharpness(Img src, Circle c) {
         Img g = src.crop(c, 256, 122, 0), b = g.blur(2);
         double s = 0, t = 0; int n = 0;

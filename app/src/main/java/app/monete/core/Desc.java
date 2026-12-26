@@ -34,6 +34,13 @@ public final class Desc {
         return d;
     }
 
+    /** Confronta la foto con tutti i riferimenti, usando tutti i processori. */
+    public static Match[] matchAll(float[] photo, java.util.List<float[]> refs) {
+        Match[] o = new Match[refs.size()];
+        java.util.stream.IntStream.range(0, o.length).parallel().forEach(i -> o[i] = match(photo, refs.get(i)));
+        return o;
+    }
+
     public static final class Match { public float score, deg; }
 
     /** deg = di quanti gradi in senso orario la foto e' ruotata rispetto al riferimento. */

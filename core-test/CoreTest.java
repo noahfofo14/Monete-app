@@ -78,19 +78,27 @@ public class CoreTest {
         for (int i = 0; i < n; i++) { I[i] = ref(i + 1); C[i] = CoinFinder.find(I[i], null); D[i] = Desc.of(I[i], C[i]); }
         double worst = 0; for (Circle c : C) worst = Math.max(worst, Math.max(Math.abs(c.r - 192), Math.hypot(c.x - 219.5, c.y - 219.5)));
         check(worst < 5, String.format("bordo trovato sui riferimenti, scarto massimo %.1f px su raggio 192", worst));
-        Random q = new Random(5); int top1 = 0, top5 = 0, circ = 0, N = 60; double ang = 0; int angN = 0; List<Double> offs = new ArrayList<>(); long ms = 0;
+        double tight = 0;
+        for (int i = 0; i < 20; i++) {
+            Img t = new Img(384, 384); for (int y = 0; y < 384; y++) System.arraycopy(I[i].p, (y + 28) * 440 + 28, t.p, y * 384, 384);
+            Circle c = CoinFinder.find(t.pad(23), null); tight = Math.max(tight, Math.max(Math.abs(c.r - 192), Math.hypot(c.x - 23 - 191.5, c.y - 23 - 191.5)));
+        }
+        check(tight < 5, String.format("bordo trovato anche con immagini ritagliate a filo, scarto massimo %.1f px", tight));
+        Random q = new Random(5); int top1 = 0, top5 = 0, circ = 0, N = 60; double ang = 0; int angN = 0, blurry = 0, soft = 0; List<Double> offs = new ArrayList<>(); long ms = 0;
         for (int t = 0; t < N; t++) {
             int i = q.nextInt(n); double deg = q.nextDouble() * 360 - 180; Img p = photo(i + 1, deg, q, 0, 0);
             long t0 = System.nanoTime();
             Circle c = CoinFinder.find(p, new Circle(449.5f, 549.5f, 340, 0));
             if (Math.abs(c.r - lastR) < lastR * .04 && Math.hypot(c.x - lastX, c.y - lastY) < lastR * .04) circ++;
             float[] d = Desc.of(p, c); float[] s = new float[n]; float[] g = new float[n];
-            for (int k = 0; k < n; k++) { Desc.Match m = Desc.match(d, D[k]); s[k] = m.score; g[k] = m.deg; }
+            Desc.Match[] all = Desc.matchAll(d, Arrays.asList(D)); for (int k = 0; k < n; k++) { s[k] = all[k].score; g[k] = all[k].deg; }
+            if (Checks.sharpness(p, c) < Checks.BLUR) blurry++; if (Checks.sharpness(p.blur(8), c) < Checks.BLUR) soft++;
             ms += System.nanoTime() - t0;
             int better = 0; for (int k = 0; k < n; k++) if (s[k] > s[i]) better++;
             if (better == 0) { top1++; ang += Math.abs(Desc.norm((float) (g[i] - deg))); angN++; offs.add((double) Align.offset(p, c, I[i], C[i], g[i]).dist); }
             if (better < 5) top5++;
         }
+        check(blurry == 0 && soft >= N * .9, "avviso di foto sfocata: " + blurry + " falsi allarmi su " + N + ", sfocate riconosciute " + soft);
         check(circ >= N * .95, "bordo trovato sulle foto simulate: " + circ + "/" + N);
         check(top1 >= N * .9, "disegno giusto al primo posto: " + top1 + "/" + N + ", tra i primi cinque: " + top5 + "/" + N);
         check(ang / angN < 2, String.format("errore medio sull'angolo %.2f gradi; %.0f ms a foto con %d disegni", ang / angN, ms / 1e6 / N, n));
